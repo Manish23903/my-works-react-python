@@ -1,0 +1,86 @@
+// src/components/EmployeeTable/AddRowForm.jsx
+import React from 'react';
+
+export function AddRowForm({
+  rows,
+  empno,
+  newRow,
+  onChangeField,
+  validationErrors,
+  onAdd,
+  onCancel,
+}) {
+  if (!rows?.length) return null;
+
+  const tableStyle = { borderCollapse: 'collapse', width: '100%', marginTop: '1rem' };
+  const tdThStyle = {
+    padding: '10px',
+    textAlign: 'left',
+    verticalAlign: 'top',
+    whiteSpace: 'normal',
+    wordWrap: 'break-word',
+    maxWidth: '200px',
+  };
+  const inputStyle = {
+    padding: '8px',
+    fontSize: '14px',
+    width: '100%',
+    boxSizing: 'border-box',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'break-word',
+  };
+  const errorStyle = { color: 'red', fontSize: '0.9rem', marginTop: '0.25rem' };
+  const buttonStyle = {
+    backgroundColor: '#6a1b9a',
+    color: 'white',
+    padding: '8px 16px',
+    border: 'none',
+    borderRadius: '5px',
+    cursor: 'pointer',
+  };
+
+  const headers = Object.keys(rows || {}).filter((k) => k !== 'ROW_ID');
+
+  return (
+    <>
+      <h3>Add New Row</h3>
+      <table style={tableStyle} border="1">
+        <thead>
+          <tr>
+            {headers.map((key) => (
+              <th key={key} style={tdThStyle}>{key}</th>
+            ))}
+            <th style={tdThStyle}>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            {headers.map((key) => (
+              <td key={key} style={tdThStyle}>
+                {key === 'EMPNO' ? (
+                  <input value={empno} disabled style={{ ...inputStyle, backgroundColor: '#eee' }} />
+                ) : (
+                  <>
+                    <textarea
+                      value={newRow[key] || ''}
+                      onChange={(e) => onChangeField(key, e.target.value)}
+                      style={{ ...inputStyle, resize: 'vertical', minHeight: '40px' }}
+                      placeholder={key === 'event_date' ? 'DD-MM-YYYY' : ''}
+                    />
+                    {validationErrors[key] && <div style={errorStyle}>{validationErrors[key]}</div>}
+                  </>
+                )}
+              </td>
+            ))}
+            <td style={tdThStyle}>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button onClick={onAdd} style={buttonStyle}>Add</button>
+                <button onClick={onCancel} style={{ ...buttonStyle, backgroundColor: '#f44336' }}>Cancel</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </>
+  );
+}

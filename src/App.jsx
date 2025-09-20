@@ -271,6 +271,7 @@ import { EditableTable } from './components/EmployeeTable/EditableTable';
 import { AddRowForm } from './components/EmployeeTable/AddRowForm';
 import { NewEmployeeModal } from './components/NewEmployee/NewEmployeeModal';
 import { useDebounce } from './hooks/useDebounce';
+import { AutocompleteSearchBar } from './components/AutocompleteSearchBar'; 
 //import { useEditableRows } from './hooks/useEditableRows';
 import {
   addCareerRow,
@@ -279,6 +280,7 @@ import {
   searchEmployees,
   updateEmployeeRow,
   // --- MUST BE IMPORTED ---
+  getEmployeeSuggestions,
   getDesignations,
   getDepartments,
 } from './api/employeeApi';
@@ -372,26 +374,63 @@ const handleSearchChange = (value) => {
   setIsDataLoaded(false); // Disables controls as the user types a new query
 };
 
-  useEffect(() => {
-    const doLiveSearch = async () => {
-        if (!debouncedEmpno) {
-            setRows([]);
-            setColumns([]);
-            return;
-        }
-      try {
-        const data = await searchEmployees(debouncedEmpno);
-        if (data && Array.isArray(data.rows)) {
-          setColumns(data.columns || []);
-          setRows(data.rows);
-          setShowAddRowForm(false);
-        }
-      } catch (err) {
-        // Silent failure for live search
+const handleSelection = (selectedEmpno) => {
+    // This function is called ONLY when a valid suggestion is selected.
+    setEmpno(selectedEmpno); // Ensure the state is set to the selected value
+    fetchData(selectedEmpno); // Immediately fetch data and enable the UI
+  };
+
+
+const performSearch = async (empnoToSearch) => {
+    // This function will be called by all search triggers.
+    if (!empnoToSearch || empnoToSearch.length < 4) {
+      setIsDataLoaded(false);
+      alert('Please provide a valid employee number.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const data = await getEmployee(empnoToSearch);
+      if (data?.rows?.length > 0) {
+        setColumns(data.columns || []);
+        setRows(data.rows);
+        setIsDataLoaded(true); // Enable UI on success
+      } else {
+        setRows([]);
+        setColumns([]);
+        setIsDataLoaded(false); // Keep UI disabled if not found
+        alert(`Employee with EMPNO "${empnoToSearch}" not found.`);
       }
-    };
-    doLiveSearch();
-  }, [debouncedEmpno]);
+    } catch (err) {
+      setIsDataLoaded(false);
+      alert('Fetch error: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+
+  // useEffect(() => {
+  //   const doLiveSearch = async () => {
+  //       if (!debouncedEmpno) {
+  //           setRows([]);
+  //           setColumns([]);
+  //           return;
+  //       }
+  //     try {
+  //       const data = await searchEmployees(debouncedEmpno);
+  //       if (data && Array.isArray(data.rows)) {
+  //         setColumns(data.columns || []);
+  //         setRows(data.rows);
+  //         setShowAddRowForm(false);
+  //       }
+  //     } catch (err) {
+  //       // Silent failure for live search
+  //     }
+  //   };
+  //   doLiveSearch();
+  // }, [debouncedEmpno]);
 
 
   const toggleEditable = (rowId) => {
@@ -535,10 +574,16 @@ const addNewRow = async () => {
     <div style={{ padding: '2rem', fontFamily: 'Arial' }}>
       <h2 style={{ textAlign: 'center' }}>Employee Career History Management</h2>
 
-      <SearchBar
+      {/* --- REPLACE THE SEARCH BAR --- */}
+      <AutocompleteSearchBar
         empno={empno}
-        setEmpno={handleSearchChange}
-        onSearch={() => fetchData()}
+        onEmpnoChange={handleSearchChange}
+        onSearch={() => performSearch(empno)}// Pass the unified search function
+        // --- DEFINITIVE FIX ---
+        // Ensure that the onSearch prop is a function that calls fetchData without arguments.
+        // This prevents the button's click event object from being passed.
+        onSelection={handleSelection} // <-- NEW PROP
+        //onSearch={() => fetchData()}
         loading={loading}
         onAddNewEmployee={() => setShowNewEmployeeForm(true)}
       />
@@ -600,24 +645,7 @@ const addNewRow = async () => {
           )}
 
 
-          {/* {showAddRowForm && (
-            <AddRowForm
-              columns={columns}
-              // --- MODIFICATION ---
-              // Pass the EMPNO from the first row of data, which is always correctly cased.
-              empno={rows.length > 0 ? rows[0].EMPNO : empno.toUpperCase()}
-              newRow={newRow}
-              onChangeField={handleNewRowChange}
-              validationErrors={validationErrors}
-              isDataLoaded={isDataLoaded}
-              onAdd={addNewRow}
-              onCancel={() => {
-                setShowAddRowForm(false);
-                setNewRow({});
-                setValidationErrors({});
-              }}
-            />
-          )} */}
+          
 
           
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '2rem' }}>

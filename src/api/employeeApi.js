@@ -119,3 +119,11 @@ export function openEmployeePdf(empno) {
   if (!empno) throw new Error('EMPNO required');
   window.open(`${backendURL}/employee/${encodeURIComponent(empno)}/pdf`, '_blank');
 }
+
+export async function getEmployeeSuggestions(query) {
+  if (!query || query.length < 2) {
+    return []; // Return empty array if query is too short
+  }
+  const res = await fetch(`${backendURL}/api/employee_suggestions?q=${encodeURIComponent(query)}`);
+  return jsonOrThrow(res);
+}

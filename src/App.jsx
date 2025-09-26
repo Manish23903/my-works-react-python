@@ -672,18 +672,25 @@ const addNewRow = async () => {
 
         </>
       )}
+      
 
       <NewEmployeeModal
-        open={showNewEmployeeForm}
-        onClose={() => setShowNewEmployeeForm(false)}
-        onSuccess={(msg, newEmpno) => {
-          showSuccessMessage(msg);
-          if (newEmpno) {
-            setEmpno(newEmpno);
-            fetchData(newEmpno);
-          }
-        }}
+          open={showNewEmployeeForm}
+          onClose={() => setShowNewEmployeeForm(false)}
+          // Pass the master data down to the modal
+          departments={departments}
+          designations={designations}
+          onSuccess={(msg, newEmpno) => {
+              showSuccessMessage(msg);
+              if (newEmpno) {
+                  // Automatically search for the newly created employee
+                  setEmpno(newEmpno); 
+                  fetchData(newEmpno);
+              }
+          }}
       />
+
+      
     </div>
   );
 }
